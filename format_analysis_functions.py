@@ -139,7 +139,13 @@ def update_fits(accession_folder, fits_output, collection_folder, accession_numb
     acc_only_list = acc_only_df["accession_path"].to_list()
     for file in acc_only_list:
         file_name = os.path.basename(file)
-        fits_status = subprocess.run(f'"{c.FITS}" -i "{file}" -o "{collection_folder}/{accession_number}_FITS/{file_name}.fits.xml"',
+        # Match FITS's recursive naming for files with the same name in different folders.
+        report = os.path.join(fits_output, f'{file_name}.fits.xml')
+        suffix = 1
+        while os.path.exists(report):
+            report = os.path.join(fits_output, f'{file_name}-{suffix}.fits.xml')
+            suffix += 1
+        fits_status = subprocess.run(f'"{c.FITS}" -i "{file}" -o "{report}"',
                                      shell=True, stderr=subprocess.PIPE)
         if fits_status.stderr == b'Error: Could not find or load main class edu.harvard.hul.ois.fits.Fits\r\n':
             print("Unable to generate FITS XML.")
