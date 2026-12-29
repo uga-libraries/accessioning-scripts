@@ -132,15 +132,20 @@ class MyTestCase(unittest.TestCase):
     def test_add_duplicate(self):
         """
         Test for running the function after adding new files with name already in the accession folder.
-        Currently, this makes no change to FITS. Future development will change that.
         Result for testing is the contents of the accession_FITS folder.
         """
-        # Adds two files to the accession folder and runs the function being tested.
-        # There are files in other locations within the accession folder with these file names.
+        # The reports for the original files should not be overwritten.
+        with open(os.path.join(self.fits_path, 'file.txt.fits.xml'), 'rb') as report:
+            original = report.read()
+
+        # Adds a second copy of two names and a third copy of double.txt.
         with open(os.path.join('accession', 'additional.txt'), 'w') as file:
             file.write('New Text')
         with open(os.path.join('accession', 'dir', 'file.txt'), 'w') as file:
             file.write('New Text')
+        os.mkdir(os.path.join('accession', 'another'))
+        with open(os.path.join('accession', 'another', 'double.txt'), 'w') as file:
+            file.write('Third copy')
         update_fits(self.accession_path, self.fits_path, os.getcwd(), 'accession')
 
         # Creates a list of the resulting files in the accession_FITS folder.
@@ -149,11 +154,15 @@ class MyTestCase(unittest.TestCase):
             result.extend(files)
 
         # Creates a list of the expected result.
-        expected = ['additional.txt.fits.xml', 'double.txt-1.fits.xml', 'double.txt.fits.xml',
-                    'duplicate.txt-1.fits.xml', 'duplicate.txt.fits.xml', 'file.txt.fits.xml']
+        expected = ['additional.txt-1.fits.xml', 'additional.txt.fits.xml',
+                    'double.txt-1.fits.xml', 'double.txt-2.fits.xml', 'double.txt.fits.xml',
+                    'duplicate.txt-1.fits.xml', 'duplicate.txt.fits.xml',
+                    'file.txt-1.fits.xml', 'file.txt.fits.xml']
 
-        # Compares the results. assertEqual prints "OK" or the differences between the two lists.
-        self.assertEqual(result, expected, 'Problem with adding duplicate filenames')
+        # The original report must still describe the original file.
+        self.assertCountEqual(result, expected, 'Problem with adding duplicate filenames')
+        with open(os.path.join(self.fits_path, 'file.txt.fits.xml'), 'rb') as report:
+            self.assertEqual(report.read(), original)
 
 
 if __name__ == '__main__':
